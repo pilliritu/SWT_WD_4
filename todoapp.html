@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taskly</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #f5f0e8;
+      --warm-white: #faf8f3;
+      --ink: #1a1612;
+      --ink-light: #5a5248;
+      --ink-faint: #c8c0b4;
+      --rust: #c0542a;
+      --rust-light: #e8d4c8;
+      --sage: #4a6741;
+      --sage-light: #d4e0d0;
+      --gold: #b89a4a;
+      --gold-light: #f0e8cc;
+      --border: #e0d8cc;
+      --shadow: rgba(26, 22, 18, 0.08);
+    }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--ink);
+      color: var(--cream);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--rust);
+    }
+
+    .logo {
+      font-family: 'Fraunces', serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      color: var(--cream);
+    }
+
+    .logo span { color: var(--rust); }
+
+    .header-meta {
+      font-size: 11px;
+      color: var(--ink-faint);
+      text-align: right;
+      line-height: 1.8;
+    }
+
+    .app {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    aside {
+      width: 240px;
+      background: var(--ink);
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-section-title {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      padding: 0 20px 8px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #b0a898;
+      transition: background 0.15s, color 0.15s;
+      border-left: 3px solid transparent;
+      position: relative;
+    }
+
+    .list-item:hover { background: rgba(255,255,255,0.05); color: var(--cream); }
+    .list-item.active {
+      background: rgba(192, 84, 42, 0.2);
+      border-left-color: var(--rust);
+      color: var(--cream);
+    }
+
+    .list-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--rust);
+      flex-shrink: 0;
+    }
+
+    .list-count {
+      margin-left: auto;
+      font-size: 10px;
+      background: rgba(255,255,255,0.1);
+      padding: 2px 6px;
+      border-radius: 10px;
+      color: var(--ink-faint);
+    }
+
+    .list-delete-btn {
+      background: none;
+      border: none;
+      color: var(--ink-faint);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 2px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .list-item:hover .list-delete-btn { opacity: 1; }
+    .list-delete-btn:hover { color: var(--rust); }
+
+    .add-list-btn {
+      margin: 12px 20px 0;
+      background: none;
+      border: 1px dashed rgba(255,255,255,0.15);
+      color: #b0a898;
+      padding: 8px 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      border-radius: 4px;
+      text-align: left;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .add-list-btn:hover { border-color: var(--rust); color: var(--cream); }
+
+    .list-colors { display: flex; gap: 6px; padding: 8px 20px; flex-wrap: wrap; }
+    .color-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.1s, transform 0.1s;
+    }
+    .color-dot:hover, .color-dot.selected { transform: scale(1.2); border-color: white; }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--warm-white);
+    }
+
+    .main-header {
+      padding: 24px 32px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--warm-white);
+    }
+
+    .list-title {
+      font-family: 'Fraunces', serif;
+      font-size: 32px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .task-summary {
+      font-size: 11px;
+      color: var(--ink-light);
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      margin-top: 4px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      border: none;
+      background: none;
+      color: var(--ink-light);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      letter-spacing: 0.5px;
+    }
+
+    .tab.active { color: var(--rust); border-bottom-color: var(--rust); }
+    .tab:hover { color: var(--ink); }
+
+    .add-task-bar {
+      display: flex;
+      gap: 10px;
+      padding: 16px 32px;
+      background: var(--warm-white);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .add-task-bar input[type="text"] {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      padding: 10px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      border-radius: 4px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-task-bar input[type="text"]:focus { border-color: var(--rust); }
+    .add-task-bar input[type="text"]::placeholder { color: var(--ink-faint); }
+
+    .add-task-bar input[type="datetime-local"] {
+      border: 1px solid var(--border);
+      background: var(--cream);
+      padding: 10px 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--ink);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .add-task-bar input[type="datetime-local"]:focus { border-color: var(--rust); }
+
+    .btn-add {
+      background: var(--rust);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover { background: #a8462a; }
+
+    .task-list-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 32px 32px;
+    }
+
+    .task-list-area::-webkit-scrollbar { width: 6px; }
+    .task-list-area::-webkit-scrollbar-track { background: transparent; }
+    .task-list-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .empty-state {
+      padding: 60px 0;
+      text-align: center;
+      color: var(--ink-faint);
+    }
+
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 13px; }
+
+    .task-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      animation: slideIn 0.2s ease;
+      position: relative;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .task-card.completed .task-text { text-decoration: line-through; color: var(--ink-faint); }
+    .task-card.completed .task-datetime { opacity: 0.5; }
+
+    .task-check {
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .task-check:hover { border-color: var(--sage); }
+    .task-card.completed .task-check {
+      background: var(--sage);
+      border-color: var(--sage);
+    }
+
+    .task-check svg { display: none; }
+    .task-card.completed .task-check svg { display: block; }
+
+    .task-body { flex: 1; min-width: 0; }
+
+    .task-text {
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .task-text-input {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: var(--ink);
+      border: 1px solid var(--rust);
+      background: var(--cream);
+      padding: 4px 8px;
+      border-radius: 3px;
+      width: 100%;
+      outline: none;
+    }
+
+    .task-datetime {
+      font-size: 10px;
+      color: var(--rust);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .task-datetime.overdue { color: #c0392b; }
+
+    .task-datetime-input {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--ink);
+      border: 1px solid var(--rust);
+      background: var(--cream);
+      padding: 2px 6px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .task-card:hover .task-actions { opacity: 1; }
+
+    .action-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--ink-light);
+      width: 28px; height: 28px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+    }
+
+    .action-btn:hover { background: var(--cream); border-color: var(--rust); color: var(--rust); }
+    .action-btn.save-btn { color: var(--sage); border-color: var(--sage-light); }
+    .action-btn.save-btn:hover { background: var(--sage-light); border-color: var(--sage); }
+
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(26,22,18,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--warm-white);
+      border-radius: 8px;
+      padding: 28px;
+      width: 340px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      animation: popIn 0.2s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .modal h3 {
+      font-family: 'Fraunces', serif;
+      font-size: 20px;
+      margin-bottom: 16px;
+      color: var(--ink);
+    }
+
+    .modal input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      padding: 10px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      border-radius: 4px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .modal input[type="text"]:focus { border-color: var(--rust); }
+
+    .modal-label {
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      background: var(--rust);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 4px;
+      flex: 1;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover { background: #a8462a; }
+
+    .btn-secondary {
+      background: none;
+      color: var(--ink-light);
+      border: 1px solid var(--border);
+      padding: 10px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary:hover { background: var(--cream); }
+
+    .progress-bar-wrap {
+      height: 3px;
+      background: var(--border);
+      margin-bottom: 0;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--sage);
+      transition: width 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">task<span>ly</span></div>
+  <div class="header-meta">
+    <div id="current-date"></div>
+    <div id="current-time"></div>
+  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="sidebar-section-title">My Lists</div>
+    <div id="list-nav"></div>
+
+    <button class="add-list-btn" onclick="openNewListModal()">+ New List</button>
+  </aside>
+
+  <main>
+    <div class="main-header">
+      <div class="list-title" id="current-list-title">All Tasks</div>
+      <div class="task-summary" id="task-summary"></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="all" onclick="switchTab('all', this)">All</button>
+        <button class="tab" data-tab="active" onclick="switchTab('active', this)">Active</button>
+        <button class="tab" data-tab="completed" onclick="switchTab('completed', this)">Completed</button>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <div class="add-task-bar">
+      <input type="text" id="new-task-input" placeholder="Add a new task..." onkeydown="if(event.key==='Enter') addTask()" />
+      <input type="datetime-local" id="new-task-datetime" />
+      <button class="btn-add" onclick="addTask()">Add Task</button>
+    </div>
+
+    <div class="task-list-area" id="task-list-area"></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="new-list-modal">
+  <div class="modal">
+    <h3>New List</h3>
+    <label class="modal-label">List name</label>
+    <input type="text" id="new-list-name" placeholder="e.g. Work, Shopping..." onkeydown="if(event.key==='Enter') confirmNewList()" />
+    <label class="modal-label">Color</label>
+    <div class="list-colors" id="color-picker">
+      <div class="color-dot selected" style="background:#c0542a" data-color="#c0542a" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#4a6741" data-color="#4a6741" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#b89a4a" data-color="#b89a4a" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#4a6b8a" data-color="#4a6b8a" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#7a4a8a" data-color="#7a4a8a" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#8a4a4a" data-color="#8a4a4a" onclick="selectColor(this)"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeNewListModal()">Cancel</button>
+      <button class="btn-primary" onclick="confirmNewList()">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let lists = JSON.parse(localStorage.getItem('taskly_lists') || 'null') || [
+    { id: 'personal', name: 'Personal', color: '#c0542a' },
+    { id: 'work',     name: 'Work',     color: '#4a6741' },
+  ];
+
+  let tasks = JSON.parse(localStorage.getItem('taskly_tasks') || 'null') || [];
+
+  let currentListId = 'all';
+  let currentTab    = 'all';
+  let selectedColor = '#c0542a';
+
+  function save() {
+    localStorage.setItem('taskly_lists', JSON.stringify(lists));
+    localStorage.setItem('taskly_tasks', JSON.stringify(tasks));
+  }
+
+  function updateClock() {
+    const now  = new Date();
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('current-date').textContent =
+      `${days[now.getDay()]}, ${mons[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+    document.getElementById('current-time').textContent =
+      now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  function renderSidebar() {
+    const nav = document.getElementById('list-nav');
+    const allCount = tasks.filter(t => !t.completed).length;
+
+    let html = `
+      <div class="list-item ${currentListId==='all'?'active':''}" onclick="selectList('all')">
+        <div class="list-dot" style="background:#b0a898"></div>
+        <span>All Tasks</span>
+        <span class="list-count">${allCount || ''}</span>
+      </div>`;
+
+    lists.forEach(l => {
+      const count = tasks.filter(t => t.listId === l.id && !t.completed).length;
+      html += `
+        <div class="list-item ${currentListId===l.id?'active':''}" onclick="selectList('${l.id}')">
+          <div class="list-dot" style="background:${l.color}"></div>
+          <span>${esc(l.name)}</span>
+          <span class="list-count">${count || ''}</span>
+          <button class="list-delete-btn" onclick="event.stopPropagation();deleteList('${l.id}')" title="Delete list">×</button>
+        </div>`;
+    });
+
+    nav.innerHTML = html;
+  }
+
+  function selectList(id) {
+    currentListId = id;
+    renderSidebar();
+    renderMain();
+  }
+
+  function deleteList(id) {
+    if (!confirm('Delete this list and all its tasks?')) return;
+    lists = lists.filter(l => l.id !== id);
+    tasks = tasks.filter(t => t.listId !== id);
+    if (currentListId === id) currentListId = 'all';
+    save();
+    renderSidebar();
+    renderMain();
+  }
+
+  function renderMain() {
+    const list = currentListId === 'all' ? null : lists.find(l => l.id === currentListId);
+    document.getElementById('current-list-title').textContent = list ? list.name : 'All Tasks';
+
+    let filtered = currentListId === 'all' ? [...tasks] : tasks.filter(t => t.listId === currentListId);
+
+    const total     = filtered.length;
+    const done      = filtered.filter(t => t.completed).length;
+    const remaining = total - done;
+
+    document.getElementById('task-summary').textContent =
+      total === 0
+        ? 'No tasks yet'
+        : `${remaining} remaining · ${done} completed`;
+
+    document.getElementById('progress-bar').style.width =
+      total === 0 ? '0%' : `${Math.round((done / total) * 100)}%`;
+
+    if (currentTab === 'active')    filtered = filtered.filter(t => !t.completed);
+    if (currentTab === 'completed') filtered = filtered.filter(t =>  t.completed);
+
+    const area = document.getElementById('task-list-area');
+
+    if (filtered.length === 0) {
+      area.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">✦</div>
+          <p>${currentTab === 'completed' ? 'Nothing completed yet.' : 'Nothing here. Add a task above!'}</p>
+        </div>`;
+      return;
+    }
+
+    area.innerHTML = filtered.map(t => renderTask(t)).join('');
+  }
+
+  function renderTask(t) {
+    const now = new Date();
+    let dateLabel = '';
+    let dateClass = '';
+
+    if (t.datetime) {
+      const dt = new Date(t.datetime);
+      const overdue = !t.completed && dt < now;
+      dateClass = overdue ? 'overdue' : '';
+      dateLabel = `<div class="task-datetime ${dateClass}">
+        ⏰ ${dt.toLocaleDateString([], {month:'short', day:'numeric'})}
+           ${dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}
+        ${overdue ? '<em style="font-size:9px"> overdue</em>' : ''}
+      </div>`;
+    }
+
+    const listName = t.listId && currentListId === 'all'
+      ? `<span style="font-size:9px;color:var(--ink-faint);margin-left:6px;">[${(lists.find(l=>l.id===t.listId)||{name:''}).name}]</span>`
+      : '';
+
+    return `
+      <div class="task-card ${t.completed?'completed':''}" id="task-${t.id}">
+        <div class="task-check" onclick="toggleTask('${t.id}')">
+          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+            <path d="M1 4L4 7L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="task-body">
+          <div class="task-text" id="text-${t.id}">${esc(t.text)}${listName}</div>
+          ${dateLabel}
+        </div>
+        <div class="task-actions">
+          <button class="action-btn" onclick="startEdit('${t.id}')" title="Edit">✎</button>
+          <button class="action-btn" onclick="deleteTask('${t.id}')" title="Delete">✕</button>
+        </div>
+      </div>`;
+  }
+
+  function addTask() {
+    const input    = document.getElementById('new-task-input');
+    const dtInput  = document.getElementById('new-task-datetime');
+    const text     = input.value.trim();
+    if (!text) { input.focus(); return; }
+
+    const task = {
+      id:        Date.now().toString(),
+      text,
+      datetime:  dtInput.value || null,
+      listId:    currentListId === 'all' ? (lists[0]?.id || null) : currentListId,
+      completed: false,
+      createdAt: Date.now(),
+    };
+
+    tasks.unshift(task);
+    input.value   = '';
+    dtInput.value = '';
+    save();
+    renderSidebar();
+    renderMain();
+    input.focus();
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (!t) return;
+    t.completed = !t.completed;
+    save();
+    renderSidebar();
+    renderMain();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    save();
+    renderSidebar();
+    renderMain();
+  }
+
+  function startEdit(id) {
+    const t = tasks.find(t => t.id === id);
+    if (!t) return;
+
+    const card = document.getElementById(`task-${id}`);
+    const body = card.querySelector('.task-body');
+
+    const dtVal = t.datetime || '';
+
+    body.innerHTML = `
+      <input class="task-text-input" id="edit-text-${id}" value="${esc(t.text)}" />
+      <input class="task-datetime-input" id="edit-dt-${id}" type="datetime-local" value="${dtVal}" style="margin-top:6px" />`;
+
+    const actions = card.querySelector('.task-actions');
+    actions.innerHTML = `
+      <button class="action-btn save-btn" onclick="saveEdit('${id}')" title="Save">✓</button>
+      <button class="action-btn" onclick="renderMain()" title="Cancel">✕</button>`;
+    actions.style.opacity = '1';
+
+    document.getElementById(`edit-text-${id}`).focus();
+
+    document.getElementById(`edit-text-${id}`)
+      .addEventListener('keydown', e => { if (e.key === 'Enter') saveEdit(id); });
+  }
+
+  function saveEdit(id) {
+    const t       = tasks.find(t => t.id === id);
+    const newText = document.getElementById(`edit-text-${id}`)?.value.trim();
+    const newDt   = document.getElementById(`edit-dt-${id}`)?.value;
+    if (!t || !newText) return;
+    t.text     = newText;
+    t.datetime = newDt || null;
+    save();
+    renderMain();
+  }
+
+  function switchTab(tab, el) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderMain();
+  }
+
+  function openNewListModal() {
+    document.getElementById('new-list-modal').classList.add('open');
+    document.getElementById('new-list-name').focus();
+  }
+
+  function closeNewListModal() {
+    document.getElementById('new-list-modal').classList.remove('open');
+    document.getElementById('new-list-name').value = '';
+  }
+
+  function selectColor(el) {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedColor = el.dataset.color;
+  }
+
+  function confirmNewList() {
+    const name = document.getElementById('new-list-name').value.trim();
+    if (!name) { document.getElementById('new-list-name').focus(); return; }
+    const list = { id: Date.now().toString(), name, color: selectedColor };
+    lists.push(list);
+    save();
+    closeNewListModal();
+    selectList(list.id);
+  }
+
+  document.getElementById('new-list-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeNewListModal();
+  });
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  renderSidebar();
+  renderMain();
+</script>
+</body>
+</html>
